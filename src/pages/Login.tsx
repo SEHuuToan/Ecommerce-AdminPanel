@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import axios from "axios";
 import { Button } from "antd";
 import { message } from "antd";
 import "./css/Login.css";
@@ -36,8 +37,15 @@ const Login: React.FC = () => {
       } else {
         message.error("Login Fail. Please try again!");
       }
-    } catch {
-      message.error("Something wrong with server.");
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        // 4xx: show the backend's reason (e.g. wrong username/password)
+        const data = error.response.data;
+        const reason = typeof data === "string" && data ? data : "Login failed.";
+        message.error(error.response.status < 500 ? reason : "Something wrong with server.");
+      } else {
+        message.error("Cannot connect to server. Is the backend running?");
+      }
     }
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {

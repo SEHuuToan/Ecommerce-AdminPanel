@@ -3,6 +3,7 @@ import { Button, message } from 'antd';
 import './css/SignUp.css';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from "axios";
+import { axiosPost } from "../utils/axiosUtils";
 
 interface User {
     username: string,
@@ -19,20 +20,31 @@ const SignUp: React.FC = () => {
         setUser((prevUser) => ({ ...prevUser, [name]: value }));
     };
     const handleSignUpAccount = async () => {
+        if (!user.username.trim() || !user.password) {
+            message.error("Username and password are required");
+            return;
+        }
+        if (user.password.length < 6) {
+            message.error("Password must be at least 6 characters");
+            return;
+        }
         try {
-            const resultSignup = await axios.post("hhttps://ecommerce-backend-utuk.onrender.com/sign-up", user, {
-                headers:{
-                    "Content-Type": "application/json"
-                }
-            });
-            if (resultSignup.data.__v === 0) {
+            // Same base URL as login (VITE_BACK_END_URL_API) -> POST /auth/sign-up
+            const resultSignup = await axiosPost('auth/sign-up', user);
+            if (resultSignup.data?._id) {
                 message.success("Create Successfull!");
                 navigate("/login")
             } else {
                 message.error("Create Fail. Please try again!");
             }
-        } catch {
-            message.error("Something wrong with server.");
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response) {
+                const data = error.response.data;
+                const reason = typeof data === "string" && data ? data : "Create Fail. Please try again!";
+                message.error(error.response.status < 500 ? reason : "Something wrong with server.");
+            } else {
+                message.error("Cannot connect to server. Is the backend running?");
+            }
         }
     }
     return (
